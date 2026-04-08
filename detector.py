@@ -13,53 +13,6 @@ TRACK_HISTORY_SIZE = 48
 HEAD_IDS = (0, 1, 2, 3, 4)
 SHOULDER_IDS = (5, 6)
 HIP_IDS = (11, 12)
-POSE_EDGES = (
-    (5, 6),
-    (5, 7),
-    (7, 9),
-    (6, 8),
-    (8, 10),
-    (5, 11),
-    (6, 12),
-    (11, 12),
-    (11, 13),
-    (13, 15),
-    (12, 14),
-    (14, 16),
-)
-POSE_EDGE_COLORS = (
-    (255, 0, 0),
-    (255, 0, 0),
-    (255, 0, 0),
-    (255, 0, 0),
-    (255, 0, 0),
-    (255, 0, 255),
-    (255, 0, 255),
-    (255, 0, 255),
-    (0, 165, 255),
-    (0, 165, 255),
-    (0, 165, 255),
-    (0, 165, 255),
-)
-POSE_KEYPOINT_COLORS = (
-    (0, 255, 0),
-    (0, 255, 0),
-    (0, 255, 0),
-    (0, 255, 0),
-    (0, 255, 0),
-    (255, 0, 0),
-    (255, 0, 0),
-    (255, 0, 0),
-    (255, 0, 0),
-    (255, 0, 0),
-    (255, 0, 0),
-    (255, 0, 255),
-    (255, 0, 255),
-    (0, 165, 255),
-    (0, 165, 255),
-    (0, 165, 255),
-    (0, 165, 255),
-)
 
 
 @dataclass(slots=True)
@@ -151,7 +104,7 @@ class PoseFallDetector:
             conf=self._config.tracker_low_confidence_threshold,
             imgsz=self._config.inference_size,
         )[0]
-        annotated = frame.copy()
+        annotated = result.plot(boxes=False, labels=False, probs=False)
 
         frame_height, frame_width = frame.shape[:2]
         frame_area = float(max(frame_height * frame_width, 1))
@@ -697,9 +650,6 @@ class PoseFallDetector:
             color = (72, 155, 96)
             label = "stable"
 
-        if assessment.pose_ready:
-            self._draw_pose_overlay(frame, assessment)
-
         cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
         text = f"#{assessment.track_id} {label} {assessment.score:.2f}"
         text_size = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.56, 2)[0]
@@ -720,24 +670,6 @@ class PoseFallDetector:
             (255, 255, 255),
             2,
         )
-
-    def _draw_pose_overlay(self, frame, assessment: PersonAssessment) -> None:
-        import cv2
-
-        if assessment.pose_points is None or assessment.pose_mask is None:
-            return
-
-        for edge_index, (start_index, end_index) in enumerate(POSE_EDGES):
-            if not (assessment.pose_mask[start_index] and assessment.pose_mask[end_index]):
-                continue
-            edge_color = POSE_EDGE_COLORS[edge_index]
-            cv2.line(frame, assessment.pose_points[start_index], assessment.pose_points[end_index], edge_color, 3)
-
-        for index, point in enumerate(assessment.pose_points):
-            if not assessment.pose_mask[index]:
-                continue
-            point_color = POSE_KEYPOINT_COLORS[index]
-            cv2.circle(frame, point, 4, point_color, -1)
 
     def _status_text(
         self,
