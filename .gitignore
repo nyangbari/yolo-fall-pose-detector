@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+outputs/
+.DS_Store
+models/*.pt
+models/*.onnx
+!models/.gitkeep
